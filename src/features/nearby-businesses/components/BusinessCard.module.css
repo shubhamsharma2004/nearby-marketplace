@@ -1,0 +1,46 @@
+.card {
+  /* Clears the sticky toolbar when scrolled into view. */
+  scroll-margin-top: 6rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.card[data-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.main {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.75rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--text);
+}
+.name {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.distance {
+  font-variant-numeric: tabular-nums;
+}
+.kind {
+  color: var(--muted);
+  font-weight: 400;
+}
+.kind::first-letter {
+  text-transform: uppercase;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.25rem;
+}
