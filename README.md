@@ -2,7 +2,7 @@
 
 **Live app:** https://nearby-marketplace-six.vercel.app
 
-Search for a place, or share your location, and see the shops, food and services around it on a list and a map. All data is live from OpenStreetMap. No API keys are needed.
+Ask for what you need in plain words, such as “pharmacies near me” or “cafes in Shibuya”, and see real businesses on a list and a map. All data is live from OpenStreetMap. No API keys are needed.
 
 React 19, TypeScript and Vite on the frontend. FastAPI on Python 3.12 on the backend. Both deploy together as one Vercel project.
 
@@ -73,10 +73,11 @@ Returns `{ "results": [{ "id", "label", "lat", "lon" }] }`. No match is an empty
 |---|---|
 | `lat`, `lon` | Required |
 | `radius` | Metres, 100 to 5000, default 1000 |
+| `q` | Keyword or plain-language request, up to 100 characters. Replaces `category` |
 | `category` | `food`, `cafe`, `grocery`, `health`, `services`, `lodging` or `shopping`. Omit for all |
 | `limit` | 1 to 200, default 100 |
 
-Returns `{ "results": [...], "total", "truncated" }`, nearest first. Each result has `id`, `name`, `category`, `kind`, `lat`, `lon`, `distance_m`, `address`, `phone`, `website`, `opening_hours` and `source_url`.
+Returns `{ "results": [...], "total", "truncated", "interpretation" }`, nearest first. `interpretation` says how `q` was understood: `label`, extra `text`, `ignored` wishes, and `relaxed` when nothing matched the extra text. Each result has `id`, `name`, `category`, `kind`, `lat`, `lon`, `distance_m`, `address`, `phone`, `website`, `opening_hours` and `source_url`.
 
 **`/health`** returns `{ "status": "ok" }`.
 
@@ -96,7 +97,7 @@ src/
   app/                 page composition and providers
   features/
     location/          place search and device location
-    search/            category and distance filters
+    search/            what-and-where search bar, filters
     nearby-businesses/ results list and its data
     map/               Leaflet map, loaded on demand
   shared/  config/
@@ -113,6 +114,14 @@ backend/
 - **Routers** handle HTTP only. **Services** hold the use cases. **Domain** modules define entities and the interfaces services depend on. **Clients and repositories** implement those interfaces for OpenStreetMap.
 - `create_app()` accepts a transport, so tests replace the network without patching.
 - There is no router library because the app has a single screen.
+
+### How plain-language search works
+
+1. The browser splits the request into what and where. “Near me” uses the device location unless a place is typed.
+2. The backend matches the words against a fixed vocabulary of about 40 kinds of business ([keywords.py](backend/features/nearby_search/keywords.py)). Other words narrow the results, or are searched for in names and cuisines.
+3. Wishes the map data cannot answer, such as “cheap” or “open now”, are reported to the user rather than silently dropped.
+
+A vocabulary was chosen over an AI model because it is instant, free, predictable and testable. It understands English only and does not correct spelling.
 
 ## Deploy to Vercel
 
