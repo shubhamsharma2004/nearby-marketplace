@@ -46,7 +46,7 @@ export function BusinessResults({ query, selectedId, onSelect }: BusinessResults
   return (
     <div className={styles.results}>
       <div className={styles.toolbar}>
-        <p role="status">{summary}</p>
+        <p role="status" className={styles.summary}>{summary}</p>
         <label className="visually-hidden" htmlFor="name-filter">
           Filter these results by name
         </label>

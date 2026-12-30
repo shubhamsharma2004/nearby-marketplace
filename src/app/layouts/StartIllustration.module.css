@@ -1,0 +1,39 @@
+.map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--sunken);
+}
+.map svg {
+  display: block;
+}
+.map > svg {
+  width: 100%;
+  height: 100%;
+}
+.park {
+  fill: light-dark(#cbe8d3, #1c3b2a);
+}
+.water {
+  fill: light-dark(#c4e0ee, #17323f);
+}
+.street path {
+  fill: none;
+  stroke: light-dark(#ffffff, #36433d);
+  stroke-width: 9;
+}
+.street .avenue {
+  stroke-width: 18;
+}
+.pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  translate: -50% -50%;
+  border: 3px solid #ffffff;
+  border-radius: 50% 50% 50% 6px;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}

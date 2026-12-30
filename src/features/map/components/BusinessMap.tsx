@@ -3,10 +3,12 @@ import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip } from 'react-le
 import { env } from '@/config/env'
 import type { Place } from '@/features/location/types'
 import type { Business } from '@/features/nearby-businesses/types'
+import { CATEGORIES } from '@/features/search/utils/options'
 import { useFitArea } from '../hooks/useFitArea'
+import { useRevealPoint } from '../hooks/useRevealPoint'
 import styles from './BusinessMap.module.css'
 
-const ACCENT = '#b4431f'
+const AREA_COLOR = '#0b6b4a'
 const ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
@@ -25,9 +27,14 @@ function SearchArea({ place, radius }: Pick<BusinessMapProps, 'place' | 'radius'
       center={[place.lat, place.lon]}
       radius={radius}
       interactive={false}
-      pathOptions={{ color: ACCENT, weight: 1, fillOpacity: 0.05 }}
+      pathOptions={{ color: AREA_COLOR, weight: 1.5, fillOpacity: 0.06 }}
     />
   )
+}
+
+function SelectedPoint({ business }: { business: Business | undefined }) {
+  useRevealPoint(business)
+  return null
 }
 
 export default function BusinessMap(props: BusinessMapProps) {
@@ -36,6 +43,7 @@ export default function BusinessMap(props: BusinessMapProps) {
     <MapContainer center={[place.lat, place.lon]} zoom={15} className={styles.map}>
       <TileLayer url={env.tileUrl} attribution={ATTRIBUTION} maxZoom={19} />
       <SearchArea place={place} radius={radius} />
+      <SelectedPoint business={businesses.find((business) => business.id === selectedId)} />
       {businesses.map((business) => {
         const isSelected = business.id === selectedId
         return (
@@ -43,11 +51,11 @@ export default function BusinessMap(props: BusinessMapProps) {
             // Remounting the selected marker draws it above its neighbours.
             key={`${business.id}:${isSelected}`}
             center={[business.lat, business.lon]}
-            radius={isSelected ? 11 : 7}
+            radius={isSelected ? 13 : 8}
             pathOptions={{
               color: '#ffffff',
-              weight: 2,
-              fillColor: isSelected ? '#1d1a16' : ACCENT,
+              weight: isSelected ? 4 : 2,
+              fillColor: CATEGORIES[business.category].color,
               fillOpacity: 1,
             }}
             eventHandlers={{ click: () => onSelect(business.id) }}

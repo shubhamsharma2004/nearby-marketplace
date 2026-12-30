@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown, LocateFixed, Search } from 'lucide-react'
 import { useEffect, useState, type SubmitEvent } from 'react'
 import { Notice } from '@/shared/components/Notice'
 import { useDeviceLocation } from '../hooks/useDeviceLocation'
@@ -46,6 +47,7 @@ export function LocationSearch({ selected, onSelect }: LocationSearchProps) {
         <label className="visually-hidden" htmlFor="place">
           Place or address
         </label>
+        <Search className={styles.icon} size={20} aria-hidden />
         <input
           id="place"
           className={styles.input}
@@ -56,11 +58,17 @@ export function LocationSearch({ selected, onSelect }: LocationSearchProps) {
           maxLength={200}
           required
         />
+        <button
+          type="button"
+          className={styles.locate}
+          onClick={device.locate}
+          disabled={device.isLocating}
+        >
+          <LocateFixed size={18} aria-hidden />
+          <span>{device.isLocating ? 'Locating…' : 'Use my location'}</span>
+        </button>
         <button type="submit" data-variant="primary" disabled={isFetching}>
           {isFetching ? 'Searching…' : 'Search'}
-        </button>
-        <button type="button" onClick={device.locate} disabled={device.isLocating}>
-          {device.isLocating ? 'Locating…' : 'Use my location'}
         </button>
       </form>
 
@@ -75,26 +83,34 @@ export function LocationSearch({ selected, onSelect }: LocationSearchProps) {
       )}
 
       {!selected && !submitted && (
-        <p className={styles.examples}>
-          Try{' '}
+        <ul className={styles.examples} aria-label="Example places">
           {EXAMPLES.map((example) => (
-            <button key={example} type="button" onClick={() => search(example)}>
-              {example}
-            </button>
+            <li key={example}>
+              <button type="button" onClick={() => search(example)}>
+                {example}
+                <ArrowRight size={16} aria-hidden />
+              </button>
+            </li>
           ))}
-        </p>
+        </ul>
       )}
 
       {places && places.length > 1 && (
         <details className={styles.matches}>
-          <summary>Not the right place? See other matches</summary>
+          <summary>
+            Not the right place? See other matches
+            <ChevronDown size={16} aria-hidden />
+          </summary>
           <ul>
             {places.map((place) => (
               <li key={place.id}>
                 <button
                   type="button"
                   aria-pressed={place.id === selected?.id}
-                  onClick={() => onSelect(place)}
+                  onClick={(event) => {
+                    event.currentTarget.closest('details')?.removeAttribute('open')
+                    onSelect(place)
+                  }}
                 >
                   {place.label}
                 </button>

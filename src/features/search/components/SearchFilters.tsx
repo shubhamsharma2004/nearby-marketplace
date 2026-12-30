@@ -1,11 +1,15 @@
+import { LayoutGrid } from 'lucide-react'
 import { formatDistance } from '@/shared/utils/formatDistance'
 import type { Category, SearchFilters as Filters } from '../types'
-import { CATEGORY_LABELS, RADIUS_OPTIONS } from '../utils/options'
+import { CATEGORIES, RADIUS_OPTIONS } from '../utils/options'
 import styles from './SearchFilters.module.css'
 
-const CATEGORIES: [Category | null, string][] = [
-  [null, 'Everything'],
-  ...(Object.entries(CATEGORY_LABELS) as [Category, string][]),
+const CHOICES = [
+  { category: null, label: 'Everything', icon: LayoutGrid, color: 'var(--accent)' },
+  ...Object.entries(CATEGORIES).map(([category, style]) => ({
+    category: category as Category,
+    ...style,
+  })),
 ]
 
 interface SearchFiltersProps {
@@ -17,14 +21,16 @@ export function SearchFilters({ value, onChange }: SearchFiltersProps) {
   return (
     <div className={styles.filters}>
       <div className={styles.chips} role="group" aria-label="Category">
-        {CATEGORIES.map(([category, label]) => (
+        {CHOICES.map(({ category, label, icon: Icon, color }) => (
           <button
             key={label}
             type="button"
             className={styles.chip}
+            style={{ '--chip': color }}
             aria-pressed={value.category === category}
             onClick={() => onChange({ ...value, category })}
           >
+            <Icon size={17} aria-hidden />
             {label}
           </button>
         ))}
