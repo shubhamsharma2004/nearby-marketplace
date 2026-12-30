@@ -18,7 +18,9 @@ async def search_nearby(
     service: Annotated[NearbySearchService, Depends(get_service)],
     response: Response,
 ) -> NearbyResponse:
-    """List businesses around a point, nearest first."""
-    result = await service.search(query.lat, query.lon, query.radius, query.category, query.limit)
+    """List businesses around a point, nearest first, optionally matching a request."""
+    result = await service.search(
+        query.lat, query.lon, query.radius, query.category, query.limit, query.q
+    )
     response.headers["Cache-Control"] = "public, max-age=0, s-maxage=900"
     return NearbyResponse.from_result(result)

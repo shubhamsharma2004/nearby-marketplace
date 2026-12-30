@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 from enum import StrEnum
 from math import asin, cos, radians, sin, sqrt
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from backend.features.nearby_search.keywords import Interpretation
 
 EARTH_RADIUS_M = 6_371_000
 
@@ -41,6 +44,7 @@ class Business:
     phone: str | None = None
     website: str | None = None
     opening_hours: str | None = None
+    cuisine: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,4 +56,8 @@ class BusinessBatch:
 class BusinessRepository(Protocol):
     async def find_near(
         self, center: Coordinates, radius_m: int, category: Category | None
+    ) -> BusinessBatch: ...
+
+    async def find_matching(
+        self, center: Coordinates, radius_m: int, request: "Interpretation"
     ) -> BusinessBatch: ...

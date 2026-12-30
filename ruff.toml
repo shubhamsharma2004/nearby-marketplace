@@ -6,3 +6,4 @@ select = ["E", "F", "I", "B", "UP", "ASYNC", "S"]
 
 [lint.per-file-ignores]
 "tests/**" = ["S101"]
+"backend/features/nearby_search/keywords.py" = ["E501"] # vocabulary table

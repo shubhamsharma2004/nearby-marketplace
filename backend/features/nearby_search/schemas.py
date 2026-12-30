@@ -1,4 +1,6 @@
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
 
 from backend.features.nearby_search.domain import Category
 from backend.features.nearby_search.service import NearbyBusiness, NearbyResult
@@ -10,6 +12,9 @@ class NearbyQuery(BaseModel):
     radius: int = Field(default=1000, ge=100, le=5000, description="Metres")
     category: Category | None = Field(default=None, description="Omit for every category")
     limit: int = Field(default=100, ge=1, le=200)
+    q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = Field(
+        default=None, description="Keyword or plain-language request. Replaces category"
+    )
 
 
 class BusinessOut(BaseModel):
@@ -45,15 +50,33 @@ class BusinessOut(BaseModel):
         )
 
 
+class InterpretationOut(BaseModel):
+    """How the request was understood, so the user can see and correct it."""
+
+    label: str | None
+    text: str | None
+    ignored: list[str]
+    relaxed: bool
+
+
 class NearbyResponse(BaseModel):
     results: list[BusinessOut]
     total: int
     truncated: bool
+    interpretation: InterpretationOut | None
 
     @classmethod
     def from_result(cls, result: NearbyResult) -> "NearbyResponse":
+        wanted = result.interpretation
         return cls(
             results=[BusinessOut.from_result(item) for item in result.items],
             total=result.total,
             truncated=result.truncated,
+            interpretation=wanted
+            and InterpretationOut(
+                label=wanted.term.label if wanted.term else None,
+                text=" ".join(wanted.text) or None,
+                ignored=list(wanted.ignored),
+                relaxed=result.relaxed,
+            ),
         )
