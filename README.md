@@ -1,5 +1,7 @@
 # Nearby Marketplace
 
+**Live app:** https://nearby-marketplace-six.vercel.app
+
 Search for a place, or share your location, and see the shops, food and services around it on a list and a map. All data is live from OpenStreetMap. No API keys are needed.
 
 React 19, TypeScript and Vite on the frontend. FastAPI on Python 3.12 on the backend. Both deploy together as one Vercel project.
