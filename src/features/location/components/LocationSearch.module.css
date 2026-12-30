@@ -1,0 +1,38 @@
+.wrapper {
+  display: grid;
+  gap: 0.75rem;
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.input {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+.matches summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.matches ul {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+}
+.matches button {
+  width: 100%;
+  text-align: left;
+  font-weight: 400;
+}
+.matches button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
