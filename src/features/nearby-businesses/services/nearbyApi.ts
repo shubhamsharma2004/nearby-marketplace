@@ -5,6 +5,7 @@ import type { NearbyResponse } from '../types'
 export function searchNearby(
   point: { lat: number; lon: number },
   filters: SearchFilters,
+  what: string,
   signal?: AbortSignal,
 ): Promise<NearbyResponse> {
   return apiGet<NearbyResponse>(
@@ -14,6 +15,7 @@ export function searchNearby(
       lon: point.lon,
       radius: filters.radius,
       category: filters.category ?? undefined,
+      q: what || undefined,
     },
     signal,
   )

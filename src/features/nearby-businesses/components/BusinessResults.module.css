@@ -3,8 +3,14 @@
   display: grid;
   gap: 0.25rem;
 }
-.summary {
+.toolbar p {
   color: var(--muted);
+  font-size: 0.875rem;
+}
+.toolbar .summary {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
 }
 .toolbar {
   position: sticky;

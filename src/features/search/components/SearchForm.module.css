@@ -4,7 +4,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
-/* One field-shaped bar that holds the input and both actions. */
+/* One bar holding what, where and the search button. */
 .form {
   display: flex;
   align-items: center;
@@ -18,27 +18,39 @@
 .form:focus-within {
   border-color: var(--accent);
 }
+.field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.field + .field {
+  border-left: 1px solid var(--line);
+}
 .icon {
   flex: none;
   margin-left: 0.625rem;
   color: var(--muted);
 }
-.input {
+.field input {
   flex: 1;
   min-width: 0;
-  padding-inline: 0.375rem;
+  padding-inline: 0.5rem 0.25rem;
   border: 0;
   background: none;
   text-overflow: ellipsis;
 }
-.input:focus-visible {
+.field input:focus-visible {
   outline: none;
 }
 .locate {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4375rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
   border-color: transparent;
+  background: none;
   color: var(--accent);
 }
 .locate:hover:not(:disabled) {
@@ -103,13 +115,23 @@
 .matches button[aria-pressed='true'] {
   background: var(--accent-soft);
 }
+.examples strong::first-letter {
+  text-transform: uppercase;
+}
+.examples strong {
+  display: inline-block;
+  font-weight: 650;
+}
 @media (max-width: 40rem) {
-  /* The label stays available to screen readers. */
-  .locate span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .field {
+    flex: none;
+  }
+  .field + .field {
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }

@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Notice } from '@/shared/components/Notice'
-import type { NearbyResponse } from '../types'
+import type { Interpretation, NearbyResponse } from '../types'
 import { BusinessCard } from './BusinessCard'
 import styles from './BusinessResults.module.css'
 
@@ -9,6 +9,12 @@ interface BusinessResultsProps {
   query: UseQueryResult<NearbyResponse>
   selectedId: string | null
   onSelect: (id: string) => void
+}
+
+function describe(wanted: Interpretation | null): string | null {
+  if (!wanted) return null
+  if (!wanted.label) return wanted.text && `“${wanted.text}”`
+  return wanted.text && !wanted.relaxed ? `${wanted.label} (${wanted.text})` : wanted.label
 }
 
 export function BusinessResults({ query, selectedId, onSelect }: BusinessResultsProps) {
@@ -31,22 +37,32 @@ export function BusinessResults({ query, selectedId, onSelect }: BusinessResults
   if (!data) return null
   if (data.results.length === 0) {
     return (
-      <Notice title="Nothing listed here">
-        Try a wider distance or another category. OpenStreetMap coverage varies by area.
+      <Notice title={`${describe(data.interpretation) ?? 'Businesses'}: nothing listed here`}>
+        Try a wider distance or different words. OpenStreetMap coverage varies by area.
       </Notice>
     )
   }
 
   const needle = name.trim().toLowerCase()
   const visible = data.results.filter((business) => business.name.toLowerCase().includes(needle))
+  const noun = data.total === 1 ? 'result' : 'results'
   const summary = data.truncated
-    ? `Nearest ${data.results.length} of ${data.total} businesses`
-    : `${data.total} ${data.total === 1 ? 'business' : 'businesses'}`
+    ? `Nearest ${data.results.length} of ${data.total} results`
+    : `${data.total} ${noun}`
+  const wanted = data.interpretation
 
   return (
     <div className={styles.results}>
       <div className={styles.toolbar}>
-        <p role="status" className={styles.summary}>{summary}</p>
+        <p role="status" className={styles.summary}>{[describe(wanted), summary].filter(Boolean).join(': ')}</p>
+        {wanted?.relaxed && (
+          <p>
+            None mention “{wanted.text}”. Showing all: {wanted.label}.
+          </p>
+        )}
+        {wanted && wanted.ignored.length > 0 && (
+          <p>The map data can’t filter by “{wanted.ignored.join(' ')}”, so check before you go.</p>
+        )}
         <label className="visually-hidden" htmlFor="name-filter">
           Filter these results by name
         </label>

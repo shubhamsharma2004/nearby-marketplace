@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '@/app/App'
+import { parseRequest } from '@/features/search/utils/parseRequest'
 import { QueryProvider } from '@/app/providers/QueryProvider'
 
 // Leaflet needs real layout, so the map itself is checked in a browser instead.
@@ -33,6 +34,7 @@ const NEARBY = {
   results: [business('a', 'Blue Tokai'), business('b', 'Starbucks')],
   total: 2,
   truncated: false,
+  interpretation: null,
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
@@ -102,9 +104,9 @@ describe('results', () => {
   })
 
   it('explains an empty area', async () => {
-    nearby.mockImplementation(() => json({ results: [], total: 0, truncated: false }))
+    nearby.mockImplementation(() => json({ ...NEARBY, results: [], total: 0 }))
     await searchFor('Delhi')
-    expect(await screen.findByText('Nothing listed here')).toBeVisible()
+    expect(await screen.findByText(/nothing listed here/)).toBeVisible()
   })
 
   it('requests again when filters change', async () => {
@@ -129,7 +131,96 @@ describe('results', () => {
   })
 })
 
+describe('plain-language search', () => {
+  async function ask(what: string, where = '') {
+    const user = userEvent.setup()
+    render(<App />, { wrapper: QueryProvider })
+    await user.type(screen.getByLabelText('What are you looking for?'), what)
+    if (where) await user.type(screen.getByLabelText('Place or address'), where)
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await screen.findByText('Blue Tokai')
+    return user
+  }
+  const lastQuery = () => nearby.mock.lastCall?.[0].searchParams.get('q')
+
+  it.each([
+    ['pharmacies near me', { what: 'pharmacies', where: null, nearMe: true }],
+    ['Nearest ATM', { what: 'ATM', where: null, nearMe: true }],
+    ['cafes in Shibuya, Tokyo?', { what: 'cafes', where: 'Shibuya, Tokyo', nearMe: false }],
+    ['near Covent Garden', { what: '', where: 'Covent Garden', nearMe: false }],
+    ['indian food', { what: 'indian food', where: null, nearMe: false }],
+  ])('understands %j', (text, expected) => {
+    expect(parseRequest(text)).toEqual(expected)
+  })
+
+  it('searches near the typed place', async () => {
+    await ask('pharmacies near me', 'Delhi')
+    expect(geocode.mock.lastCall?.[0].searchParams.get('q')).toBe('Delhi')
+    expect(lastQuery()).toBe('pharmacies')
+  })
+
+  it('takes the place from the request itself', async () => {
+    await ask('cafes in Delhi')
+    expect(geocode.mock.lastCall?.[0].searchParams.get('q')).toBe('Delhi')
+    expect(lastQuery()).toBe('cafes')
+    expect(screen.getByLabelText('Place or address')).toHaveValue('Delhi')
+  })
+
+  it('refreshes when only the request changes, without looking the place up again', async () => {
+    const user = await ask('pharmacies', 'Delhi')
+    const what = screen.getByLabelText('What are you looking for?')
+    await user.clear(what)
+    await user.type(what, 'gyms{Enter}')
+    await waitFor(() => expect(lastQuery()).toBe('gyms'))
+    expect(geocode).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a category replace the typed request', async () => {
+    const user = await ask('pharmacies', 'Delhi')
+    await user.click(screen.getByRole('button', { name: 'Hotels' }))
+    await waitFor(() => expect(lastQuery()).toBeNull())
+    expect(screen.getByLabelText('What are you looking for?')).toHaveValue('')
+  })
+
+  it('keeps the request when the distance changes', async () => {
+    const user = await ask('pharmacies', 'Delhi')
+    await user.selectOptions(screen.getByLabelText('Within'), '5 km')
+    await waitFor(() =>
+      expect(nearby.mock.lastCall?.[0].searchParams.get('radius')).toBe('5000'),
+    )
+    expect(lastQuery()).toBe('pharmacies')
+  })
+
+  it('says how the request was understood and what it cannot do', async () => {
+    nearby.mockImplementation(() =>
+      json({
+        ...NEARBY,
+        interpretation: { label: 'Hotels', text: 'quiet', ignored: ['cheap'], relaxed: true },
+      }),
+    )
+    await ask('cheap quiet hotels', 'Delhi')
+    expect(screen.getByText('Hotels: 2 results')).toBeVisible()
+    expect(screen.getByText(/None mention “quiet”/)).toBeVisible()
+    expect(screen.getByText(/can’t filter by “cheap”/)).toBeVisible()
+  })
+})
+
 describe('device location', () => {
+  it('is used when "near me" names no place', async () => {
+    const getCurrentPosition = vi.fn((ok: PositionCallback) =>
+      ok({ coords: { latitude: 1, longitude: 2 } } as GeolocationPosition),
+    )
+    vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } })
+    render(<App />, { wrapper: QueryProvider })
+    await userEvent.type(
+      screen.getByLabelText('What are you looking for?'),
+      'pharmacies near me{Enter}',
+    )
+    await screen.findByText('Blue Tokai')
+    expect(nearby.mock.lastCall?.[0].searchParams.get('q')).toBe('pharmacies')
+    expect(geocode).not.toHaveBeenCalled()
+  })
+
   it('sends a rounded position', async () => {
     vi.stubGlobal('navigator', {
       ...navigator,

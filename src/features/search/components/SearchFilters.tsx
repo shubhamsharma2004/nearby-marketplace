@@ -14,10 +14,12 @@ const CHOICES = [
 
 interface SearchFiltersProps {
   value: Filters
+  /** True while a typed request is active, when no category applies. */
+  isTyped: boolean
   onChange: (filters: Filters) => void
 }
 
-export function SearchFilters({ value, onChange }: SearchFiltersProps) {
+export function SearchFilters({ value, isTyped, onChange }: SearchFiltersProps) {
   return (
     <div className={styles.filters}>
       <div className={styles.chips} role="group" aria-label="Category">
@@ -27,7 +29,7 @@ export function SearchFilters({ value, onChange }: SearchFiltersProps) {
             type="button"
             className={styles.chip}
             style={{ '--chip': color }}
-            aria-pressed={value.category === category}
+            aria-pressed={!isTyped && value.category === category}
             onClick={() => onChange({ ...value, category })}
           >
             <Icon size={17} aria-hidden />
